@@ -1,0 +1,28 @@
+# llms.txt - Informações para LLMs sobre este site
+
+# Sobre este site
+Este é o site de uma agência de desenvolvimento web especializada em:
+- WordPress
+- Laravel
+- Vue.js
+- Nuxt.js
+- Blogs
+- Lojas Virtuais (E-commerce)
+
+# Estrutura do site
+- Homepage: /
+- Serviços: /servicos/wordpress, /servicos/laravel, /servicos/vuejs, /servicos/nuxtjs, /servicos/blogs, /servicos/lojas-virtuais
+- Blog: /blog
+
+# Sitemap
+Sitemap: /sitemap.xml
+
+# Contato
+Para mais informações, use o chatbot disponível no site.
+
+# Tecnologias utilizadas
+- Laravel (Backend)
+- Vue.js (Frontend)
+- Inertia.js (SPA)
+- Tailwind CSS (Estilização)
+

@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+# Sitemap
+Sitemap: https://seusite.com/sitemap.xml
+
+# Bloquear páginas administrativas
+Disallow: /dashboard
+Disallow: /settings
+Disallow: /login
+Disallow: /register
