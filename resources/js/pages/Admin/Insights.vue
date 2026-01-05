@@ -13,6 +13,8 @@ import ReferrersChart from '@/components/Insights/ReferrersChart.vue';
 import ClicksChart from '@/components/Insights/ClicksChart.vue';
 import PopularSearchesChart from '@/components/Insights/PopularSearchesChart.vue';
 import PopularPagesChart from '@/components/Insights/PopularPagesChart.vue';
+import ShareStatsChart from '@/components/Insights/ShareStatsChart.vue';
+import LinkCopyStatsChart from '@/components/Insights/LinkCopyStatsChart.vue';
 import MetricsCards from '@/components/Insights/MetricsCards.vue';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -145,6 +147,41 @@ const periodOptions = [
                     </CardHeader>
                     <CardContent>
                         <ClicksChart :data="stats.clickStats" />
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Compartilhamentos</CardTitle>
+                        <CardDescription>Estatísticas de compartilhamento de posts</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <ShareStatsChart
+                            v-if="stats && !isLoading"
+                            :daily="stats.shareStats?.daily || []"
+                            :by-platform="stats.shareStats?.byPlatform || []"
+                            :popular-posts="stats.shareStats?.popularPosts || []"
+                        />
+                        <div v-else class="flex h-[300px] items-center justify-center text-sm text-neutral-500">
+                            {{ isLoading ? 'Carregando dados...' : 'Nenhum dado disponível' }}
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Cópias de Link</CardTitle>
+                        <CardDescription>Estatísticas de cópia de links dos posts</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <LinkCopyStatsChart
+                            v-if="stats && !isLoading"
+                            :daily="stats.linkCopyStats?.daily || []"
+                            :popular-posts="stats.linkCopyStats?.popularPosts || []"
+                        />
+                        <div v-else class="flex h-[300px] items-center justify-center text-sm text-neutral-500">
+                            {{ isLoading ? 'Carregando dados...' : 'Nenhum dado disponível' }}
+                        </div>
                     </CardContent>
                 </Card>
             </div>

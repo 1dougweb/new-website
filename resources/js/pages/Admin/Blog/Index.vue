@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
-import { Search, Plus, Edit, Trash2, Eye, Calendar } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { Plus, Edit, Trash2, Eye, Calendar } from 'lucide-vue-next';
+import DataTable from '@/components/Admin/DataTable.vue';
+import FilterPosts from '@/components/Admin/Filters/FilterPosts.vue';
+import type { TableColumn, TableAction } from '@/types/table';
+import { useToast } from '@/composables/useToast';
+import { h } from 'vue';
 
 interface Post {
     id: number;
@@ -33,10 +35,14 @@ interface Props {
     filters: {
         search?: string;
         status?: string;
+        date_from?: string;
+        date_to?: string;
     };
 }
 
 const props = defineProps<Props>();
+
+const { success, error } = useToast();
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -48,27 +54,6 @@ const breadcrumbs: BreadcrumbItem[] = [
         href: '/admin/blog',
     },
 ];
-
-const search = ref(props.filters.search || '');
-const status = ref(props.filters.status || '');
-
-const handleSearch = () => {
-    router.get('/admin/blog', {
-        search: search.value || undefined,
-        status: status.value || undefined,
-    }, {
-        preserveState: true,
-        preserveScroll: true,
-    });
-};
-
-const handleDelete = (postId: number) => {
-    if (confirm('Tem certeza que deseja deletar este post?')) {
-        router.delete(`/admin/blog/${postId}`, {
-            preserveScroll: true,
-        });
-    }
-};
 
 const getStatusBadgeVariant = (status: string) => {
     switch (status) {
@@ -95,6 +80,104 @@ const getStatusLabel = (status: string) => {
             return status;
     }
 };
+
+const handleDelete = (post: Post) => {
+    if (confirm('Tem certeza que deseja deletar este post?')) {
+        router.delete(`/admin/blog/${post.id}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                success('Post excluído com sucesso');
+            },
+            onError: () => {
+                error('Erro ao excluir post');
+            },
+        });
+    }
+};
+
+const columns: TableColumn[] = [
+    {
+        key: 'title',
+        label: 'Título',
+        sortable: true,
+        render: (value, row: Post) => {
+            return h('div', [
+                h('div', { class: 'font-medium' }, row.title),
+                h('div', { class: 'text-sm text-muted-foreground' }, `por ${row.user.name}`),
+            ]);
+        },
+    },
+    {
+        key: 'status',
+        label: 'Status',
+        sortable: true,
+        render: (value) => {
+            return h(Badge, {
+                variant: getStatusBadgeVariant(value as string),
+            }, () => getStatusLabel(value as string));
+        },
+    },
+    {
+        key: 'categories',
+        label: 'Categorias',
+        render: (value) => {
+            const cats = value as Array<{ name: string; slug: string }>;
+            if (!cats || cats.length === 0) return '-';
+            return h('div', { class: 'flex flex-wrap gap-1' },
+                cats.map((cat) =>
+                    h(Badge, { variant: 'outline', class: 'text-xs' }, () => cat.name),
+                ),
+            );
+        },
+    },
+    {
+        key: 'published_at',
+        label: 'Publicado em',
+        sortable: true,
+        render: (value) => {
+            if (!value) return h('span', { class: 'text-muted-foreground' }, 'Não publicado');
+            return h('div', { class: 'flex items-center gap-1 text-sm' }, [
+                h(Calendar, { class: 'size-4' }),
+                new Date(value as string).toLocaleDateString('pt-BR'),
+            ]);
+        },
+    },
+    {
+        key: 'reading_time',
+        label: 'Tempo de leitura',
+        render: (value) => {
+            return value ? `${value} min` : '-';
+        },
+    },
+];
+
+const actions: TableAction[] = [
+    {
+        label: 'Visualizar',
+        icon: Eye,
+        variant: 'ghost',
+        onClick: (row: Post) => {
+            if (row.status === 'published') {
+                window.open(`/blog/${row.slug}`, '_blank');
+            }
+        },
+        show: (row: Post) => row.status === 'published',
+    },
+    {
+        label: 'Editar',
+        icon: Edit,
+        variant: 'ghost',
+        onClick: (row: Post) => {
+            router.visit(`/admin/blog/${row.id}/edit`);
+        },
+    },
+    {
+        label: 'Excluir',
+        icon: Trash2,
+        variant: 'destructive',
+        onClick: (row: Post) => handleDelete(row),
+    },
+];
 </script>
 
 <template>
@@ -119,163 +202,16 @@ const getStatusLabel = (status: string) => {
             </div>
 
             <!-- Filters -->
-            <Card>
-                <CardHeader>
-                    <CardTitle>Filtros</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div class="flex gap-4">
-                        <div class="flex-1">
-                            <div class="relative">
-                                <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-                                <Input
-                                    v-model="search"
-                                    placeholder="Buscar posts..."
-                                    class="pl-10"
-                                    @keyup.enter="handleSearch"
-                                />
-                            </div>
-                        </div>
-                        <select
-                            v-model="status"
-                            class="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
-                            @change="handleSearch"
-                        >
-                            <option value="">Todos os status</option>
-                            <option value="published">Publicado</option>
-                            <option value="draft">Rascunho</option>
-                            <option value="archived">Arquivado</option>
-                        </select>
-                        <Button @click="handleSearch">Buscar</Button>
-                    </div>
-                </CardContent>
-            </Card>
+            <FilterPosts :filters="filters" />
 
             <!-- Posts Table -->
-            <Card>
-                <CardContent class="p-0">
-                    <div class="overflow-x-auto">
-                        <table class="w-full">
-                            <thead class="border-b bg-neutral-50 dark:bg-neutral-900">
-                                <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-neutral-500">
-                                        Título
-                                    </th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-neutral-500">
-                                        Status
-                                    </th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-neutral-500">
-                                        Categorias
-                                    </th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-neutral-500">
-                                        Publicado em
-                                    </th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-neutral-500">
-                                        Tempo de leitura
-                                    </th>
-                                    <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-neutral-500">
-                                        Ações
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
-                                <tr
-                                    v-for="post in posts.data"
-                                    :key="post.id"
-                                    class="hover:bg-neutral-50 dark:hover:bg-neutral-900"
-                                >
-                                    <td class="px-6 py-4">
-                                        <div class="font-medium text-neutral-900 dark:text-neutral-100">
-                                            {{ post.title }}
-                                        </div>
-                                        <div class="text-sm text-neutral-500">
-                                            por {{ post.user.name }}
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <Badge :variant="getStatusBadgeVariant(post.status)">
-                                            {{ getStatusLabel(post.status) }}
-                                        </Badge>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <div class="flex flex-wrap gap-1">
-                                            <Badge
-                                                v-for="category in post.categories"
-                                                :key="category.slug"
-                                                variant="outline"
-                                                class="text-xs"
-                                            >
-                                                {{ category.name }}
-                                            </Badge>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-neutral-500">
-                                        <div v-if="post.published_at" class="flex items-center gap-1">
-                                            <Calendar class="h-4 w-4" />
-                                            {{ new Date(post.published_at).toLocaleDateString('pt-BR') }}
-                                        </div>
-                                        <span v-else class="text-neutral-400">Não publicado</span>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-neutral-500">
-                                        {{ post.reading_time ? `${post.reading_time} min` : '-' }}
-                                    </td>
-                                    <td class="px-6 py-4 text-right">
-                                        <div class="flex items-center justify-end gap-2">
-                                            <Button
-                                                v-if="post.status === 'published'"
-                                                variant="ghost"
-                                                size="sm"
-                                                as-child
-                                            >
-                                                <Link :href="`/blog/${post.slug}`" target="_blank">
-                                                    <Eye class="h-4 w-4" />
-                                                </Link>
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                as-child
-                                            >
-                                                <Link :href="`/admin/blog/${post.id}/edit`">
-                                                    <Edit class="h-4 w-4" />
-                                                </Link>
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                @click="handleDelete(post.id)"
-                                            >
-                                                <Trash2 class="h-4 w-4 text-destructive" />
-                                            </Button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- Pagination -->
-                    <div v-if="posts.links.length > 3" class="border-t p-4">
-                        <div class="flex items-center justify-between">
-                            <div class="text-sm text-neutral-500">
-                                Mostrando {{ posts.meta.from }} a {{ posts.meta.to }} de {{ posts.meta.total }} posts
-                            </div>
-                            <div class="flex gap-2">
-                                <Button
-                                    v-for="link in posts.links"
-                                    :key="link.label"
-                                    variant="outline"
-                                    size="sm"
-                                    :disabled="!link.url"
-                                    @click="link.url && router.visit(link.url)"
-                                    v-html="link.label"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
+            <DataTable
+                :data="posts.data"
+                :columns="columns"
+                :actions="actions"
+                :pagination="posts.meta"
+                :links="posts.links"
+            />
         </div>
     </AppLayout>
 </template>
-

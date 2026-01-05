@@ -18,29 +18,50 @@ const props = withDefaults(defineProps<Props>(), {
     height: 300,
 });
 
-const chartData = computed(() => 
-    props.data.map(d => ({
-        x: new Date(d.date).getTime(),
-        y: d.value,
-    }))
-);
+const chartData = computed(() => {
+    if (!props.data || props.data.length === 0) {
+        return [];
+    }
+    
+    return props.data
+        .filter(d => d.date && d.value !== undefined)
+        .map(d => {
+            const date = new Date(d.date);
+            return {
+                x: isNaN(date.getTime()) ? 0 : date.getTime(),
+                y: d.value || 0,
+            };
+        });
+});
 
 const tooltipTemplate = (d: any) => {
-    const date = new Date(d.x);
-    return `
-        <div class="rounded-lg border bg-background p-2 shadow-sm">
-            <div class="grid gap-2">
-                <div class="flex flex-col">
-                    <span class="text-[0.70rem] uppercase text-muted-foreground">
-                        ${date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
-                    </span>
-                    <span class="font-bold text-muted-foreground">
-                        ${d.y.toLocaleString()}
-                    </span>
+    if (!d || d.x === undefined || d.y === undefined) {
+        return '';
+    }
+    
+    try {
+        const date = new Date(d.x);
+        if (isNaN(date.getTime())) {
+            return '';
+        }
+        
+        return `
+            <div class="rounded-lg border bg-background p-2 shadow-sm">
+                <div class="grid gap-2">
+                    <div class="flex flex-col">
+                        <span class="text-[0.70rem] uppercase text-muted-foreground">
+                            ${date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </span>
+                        <span class="font-bold text-muted-foreground">
+                            ${(d.y || 0).toLocaleString()}
+                        </span>
+                    </div>
                 </div>
             </div>
-        </div>
-    `;
+        `;
+    } catch (error) {
+        return '';
+    }
 };
 
 const xAccessor = (d: any) => d.x;
@@ -49,7 +70,10 @@ const yAccessor = (d: any) => d.y;
 
 <template>
     <div class="w-full">
-        <VisXYContainer :height="height" :data="chartData">
+        <div v-if="chartData.length === 0" class="flex h-[300px] items-center justify-center text-sm text-neutral-500">
+            Nenhum dado disponível
+        </div>
+        <VisXYContainer v-else :height="height" :data="chartData">
             <VisArea
                 :x="xAccessor"
                 :y="yAccessor"
@@ -65,7 +89,14 @@ const yAccessor = (d: any) => d.y;
             />
             <VisAxis 
                 type="x" 
-                :tick-format="(d: number) => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })" 
+                :tick-format="(d: number) => {
+                    try {
+                        const date = new Date(d);
+                        return isNaN(date.getTime()) ? '' : date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+                    } catch {
+                        return '';
+                    }
+                }" 
             />
             <VisAxis type="y" />
             <VisCrosshair :template="tooltipTemplate" />

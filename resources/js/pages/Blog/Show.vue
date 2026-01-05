@@ -7,6 +7,8 @@ import PublicHeader from '@/components/Header/PublicHeader.vue';
 import PublicFooter from '@/components/Footer/PublicFooter.vue';
 import SchemaJsonLd from '@/components/Seo/SchemaJsonLd.vue';
 import ContentRenderer from '@/components/Blog/ContentRenderer.vue';
+import CommentSection from '@/components/Blog/CommentSection.vue';
+import ShareButtons from '@/components/Blog/ShareButtons.vue';
 import { Calendar, Clock, User, ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-vue-next';
 import { computed } from 'vue';
 import DOMPurify from 'dompurify';
@@ -54,8 +56,25 @@ interface RelatedPost {
     published_at: string;
 }
 
+interface Comment {
+    id: number;
+    content: string;
+    created_at: string;
+    user: {
+        id: number;
+        name: string;
+        avatar?: string;
+        avatar_url?: string;
+    } | null;
+    author_name: string;
+    author_email?: string;
+    replies?: Comment[];
+    user_id?: number | null;
+}
+
 interface Props {
     post: Post;
+    comments: Comment[];
     relatedPosts: RelatedPost[];
     nextPost: Post | null;
     previousPost: Post | null;
@@ -186,6 +205,22 @@ const sanitizedContent = computed(() => {
                         {{ tag.name }}
                     </Badge>
                 </div>
+
+                <!-- Share Buttons -->
+                <div class="mb-12 border-t border-neutral-200 pt-8 dark:border-neutral-800">
+                    <h3 class="mb-4 text-lg font-semibold">Compartilhar</h3>
+                    <ShareButtons
+                        :post-id="post.id"
+                        :title="post.title"
+                        :url="canonicalUrl"
+                    />
+                </div>
+
+                <!-- Comments Section -->
+                <CommentSection
+                    :comments="comments"
+                    :post-id="post.id"
+                />
 
                 <!-- Navigation -->
                 <div class="mb-12 grid gap-4 border-t border-neutral-200 dark:border-neutral-800 pt-8 md:grid-cols-2">

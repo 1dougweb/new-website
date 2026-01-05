@@ -55,11 +55,24 @@ interface Props {
     };
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+    posts: () => ({
+        data: [],
+        links: [],
+        meta: {
+            total: 0,
+            from: 0,
+            to: 0,
+        },
+    }),
+    categories: () => [],
+    tags: () => [],
+    filters: () => ({}),
+});
 
-const searchQuery = ref(props.filters.search || '');
-const selectedCategory = ref(props.filters.category || null);
-const selectedTag = ref(props.filters.tag || null);
+const searchQuery = ref(props.filters?.search || '');
+const selectedCategory = ref(props.filters?.category || null);
+const selectedTag = ref(props.filters?.tag || null);
 
 const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
 
@@ -71,8 +84,8 @@ const schema = computed(() => ({
     url: `${baseUrl}/blog`,
     mainEntity: {
         '@type': 'ItemList',
-        numberOfItems: props.posts.meta.total,
-        itemListElement: props.posts.data.map((post, index) => ({
+        numberOfItems: props.posts?.meta?.total || 0,
+        itemListElement: (props.posts?.data || []).map((post, index) => ({
             '@type': 'ListItem',
             position: index + 1,
             item: {
@@ -211,7 +224,7 @@ const formatDate = (dateString: string) => {
                 </Card>
 
                 <!-- Posts Grid -->
-                <div v-if="posts.data.length > 0" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <div v-if="posts?.data && posts.data.length > 0" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     <Card
                         v-for="post in posts.data"
                         :key="post.id"
@@ -273,7 +286,7 @@ const formatDate = (dateString: string) => {
                 </Card>
 
                 <!-- Pagination -->
-                <div v-if="posts.links.length > 3" class="mt-8 flex items-center justify-center gap-2">
+                <div v-if="posts?.links && posts.links.length > 3" class="mt-8 flex items-center justify-center gap-2">
                     <Button
                         v-for="link in posts.links"
                         :key="link.label"

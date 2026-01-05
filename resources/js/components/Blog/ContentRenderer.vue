@@ -108,6 +108,193 @@ const processCodeBlocks = (container: HTMLElement) => {
 </script>
 
 <template>
-    <div ref="contentRef" class="prose prose-lg dark:prose-invert max-w-none" v-html="content"></div>
+    <div ref="contentRef" class="blog-content-wrapper" v-html="content"></div>
 </template>
+
+<style>
+.blog-content-wrapper {
+    max-width: none;
+    line-height: 1.75;
+    font-size: 1.125rem;
+    color: rgb(23 23 23);
+}
+
+.dark .blog-content-wrapper {
+    color: rgb(250 250 250);
+}
+
+.blog-content-wrapper h1 {
+    font-size: 2.25rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    margin-top: 2rem;
+    letter-spacing: -0.025em;
+    color: rgb(23 23 23);
+}
+
+.dark .blog-content-wrapper h1 {
+    color: rgb(250 250 250);
+}
+
+.blog-content-wrapper h2 {
+    font-size: 1.875rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    margin-top: 1.5rem;
+    letter-spacing: -0.025em;
+    color: rgb(23 23 23);
+}
+
+.dark .blog-content-wrapper h2 {
+    color: rgb(250 250 250);
+}
+
+.blog-content-wrapper h3 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    margin-top: 1rem;
+    letter-spacing: -0.025em;
+    color: rgb(23 23 23);
+}
+
+.dark .blog-content-wrapper h3 {
+    color: rgb(250 250 250);
+}
+
+.blog-content-wrapper h4 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    margin-top: 1rem;
+    color: rgb(23 23 23);
+}
+
+.dark .blog-content-wrapper h4 {
+    color: rgb(250 250 250);
+}
+
+.blog-content-wrapper p {
+    margin-bottom: 1rem;
+    line-height: 1.75;
+}
+
+.blog-content-wrapper ul,
+.blog-content-wrapper ol {
+    margin-bottom: 1rem;
+    padding-left: 1.5rem;
+}
+
+.blog-content-wrapper ul {
+    list-style-type: disc;
+}
+
+.blog-content-wrapper ol {
+    list-style-type: decimal;
+}
+
+.blog-content-wrapper li {
+    margin-bottom: 0.5rem;
+}
+
+.blog-content-wrapper blockquote {
+    border-left: 4px solid rgb(212 212 212);
+    padding-left: 1rem;
+    font-style: italic;
+    margin: 1rem 0;
+    color: rgb(64 64 64);
+}
+
+.dark .blog-content-wrapper blockquote {
+    border-left-color: rgb(64 64 64);
+    color: rgb(163 163 163);
+}
+
+.blog-content-wrapper code {
+    background-color: rgb(245 245 245);
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.dark .blog-content-wrapper code {
+    background-color: rgb(38 38 38);
+}
+
+.blog-content-wrapper pre {
+    background-color: rgb(245 245 245);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    overflow-x: auto;
+    margin: 1rem 0;
+}
+
+.dark .blog-content-wrapper pre {
+    background-color: rgb(38 38 38);
+}
+
+.blog-content-wrapper pre code {
+    background-color: transparent;
+    padding: 0;
+}
+
+.blog-content-wrapper img {
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+    margin: 1.5rem 0;
+    max-width: 100%;
+    height: auto;
+}
+
+.blog-content-wrapper a {
+    color: hsl(var(--primary));
+    text-decoration: none;
+}
+
+.blog-content-wrapper a:hover {
+    text-decoration: underline;
+}
+
+.blog-content-wrapper strong {
+    font-weight: 600;
+}
+
+.blog-content-wrapper table {
+    width: 100%;
+    margin: 1rem 0;
+    border-collapse: collapse;
+}
+
+.blog-content-wrapper th {
+    background-color: rgb(245 245 245);
+    padding: 0.5rem 1rem;
+    text-align: left;
+    font-weight: 600;
+    border: 1px solid rgb(212 212 212);
+}
+
+.dark .blog-content-wrapper th {
+    background-color: rgb(38 38 38);
+    border-color: rgb(64 64 64);
+}
+
+.blog-content-wrapper td {
+    padding: 0.5rem 1rem;
+    border: 1px solid rgb(212 212 212);
+}
+
+.dark .blog-content-wrapper td {
+    border-color: rgb(64 64 64);
+}
+
+.blog-content-wrapper hr {
+    margin: 2rem 0;
+    border-color: rgb(212 212 212);
+}
+
+.dark .blog-content-wrapper hr {
+    border-color: rgb(64 64 64);
+}
+</style>
 

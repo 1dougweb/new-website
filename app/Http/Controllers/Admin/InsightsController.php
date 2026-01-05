@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClickEvent;
+use App\Models\LinkCopy;
 use App\Models\PageView;
+use App\Models\PostShare;
 use App\Models\SearchLog;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -30,6 +32,8 @@ class InsightsController extends Controller
             'pageViewStats' => $this->getPageViewStats($startDate, $endDate),
             'referrerStats' => $this->getReferrerStats($startDate, $endDate),
             'clickStats' => $this->getClickStats($startDate, $endDate),
+            'shareStats' => $this->getShareStats($startDate, $endDate),
+            'linkCopyStats' => $this->getLinkCopyStats($startDate, $endDate),
             'overview' => $this->getOverview($startDate, $endDate),
         ]);
     }
@@ -51,13 +55,13 @@ class InsightsController extends Controller
 
         return [
             'daily' => $searches->map(fn($item) => [
-                'date' => $item->date,
-                'count' => $item->count,
-            ]),
+                'date' => $item->date ?? '',
+                'count' => (int) ($item->count ?? 0),
+            ])->toArray(),
             'popular' => $popularSearches->map(fn($item) => [
-                'query' => $item->query,
-                'count' => $item->count,
-            ]),
+                'query' => $item->query ?? '',
+                'count' => (int) ($item->count ?? 0),
+            ])->toArray(),
         ];
     }
 
@@ -78,13 +82,13 @@ class InsightsController extends Controller
 
         return [
             'daily' => $pageViews->map(fn($item) => [
-                'date' => $item->date,
-                'count' => $item->count,
-            ]),
+                'date' => $item->date ?? '',
+                'count' => (int) ($item->count ?? 0),
+            ])->toArray(),
             'popular' => $popularPages->map(fn($item) => [
-                'path' => $item->page_path,
-                'count' => $item->count,
-            ]),
+                'path' => $item->page_path ?? '',
+                'count' => (int) ($item->count ?? 0),
+            ])->toArray(),
         ];
     }
 
@@ -138,8 +142,8 @@ class InsightsController extends Controller
             ->get();
 
         return $clicks->map(fn($item) => [
-            'path' => $item->page_path,
-            'count' => $item->count,
+            'path' => $item->page_path ?? '',
+            'count' => (int) ($item->count ?? 0),
         ])->toArray();
     }
 
@@ -164,6 +168,12 @@ class InsightsController extends Controller
             ->distinct('ip_address')
             ->count('ip_address');
 
+        $totalShares = PostShare::whereBetween('created_at', [$startDate, $endDate])->count();
+        $previousShares = PostShare::whereBetween('created_at', [$previousStartDate, $previousEndDate])->count();
+
+        $totalLinkCopies = LinkCopy::whereBetween('created_at', [$startDate, $endDate])->count();
+        $previousLinkCopies = LinkCopy::whereBetween('created_at', [$previousStartDate, $previousEndDate])->count();
+
         $calculateChange = function($current, $previous) {
             if ($previous == 0) return $current > 0 ? 100 : 0;
             return round((($current - $previous) / $previous) * 100, 1);
@@ -174,12 +184,86 @@ class InsightsController extends Controller
             'totalPageViews' => $totalPageViews,
             'totalClicks' => $totalClicks,
             'uniqueVisitors' => $uniqueVisitors,
+            'totalShares' => $totalShares,
+            'totalLinkCopies' => $totalLinkCopies,
             'searchChange' => $calculateChange($totalSearches, $previousSearches),
             'pageViewChange' => $calculateChange($totalPageViews, $previousPageViews),
             'clickChange' => $calculateChange($totalClicks, $previousClicks),
             'visitorChange' => $calculateChange($uniqueVisitors, $previousUniqueVisitors),
+            'shareChange' => $calculateChange($totalShares, $previousShares),
+            'linkCopyChange' => $calculateChange($totalLinkCopies, $previousLinkCopies),
             'avgPageViewsPerVisitor' => $uniqueVisitors > 0 ? round($totalPageViews / $uniqueVisitors, 2) : 0,
             'avgClicksPerVisitor' => $uniqueVisitors > 0 ? round($totalClicks / $uniqueVisitors, 2) : 0,
+        ];
+    }
+
+    private function getShareStats(Carbon $startDate, Carbon $endDate): array
+    {
+        $dailyShares = PostShare::whereBetween('created_at', [$startDate, $endDate])
+            ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get();
+
+        $byPlatform = PostShare::whereBetween('created_at', [$startDate, $endDate])
+            ->selectRaw('platform, COUNT(*) as count')
+            ->groupBy('platform')
+            ->orderByDesc('count')
+            ->get();
+
+        $popularPosts = PostShare::whereBetween('created_at', [$startDate, $endDate])
+            ->selectRaw('post_id, COUNT(*) as count')
+            ->groupBy('post_id')
+            ->orderByDesc('count')
+            ->limit(10)
+            ->with('post:id,title,slug')
+            ->get();
+
+        return [
+            'daily' => $dailyShares->map(fn($item) => [
+                'date' => $item->date ?? '',
+                'count' => (int) ($item->count ?? 0),
+            ])->toArray(),
+            'byPlatform' => $byPlatform->map(fn($item) => [
+                'platform' => $item->platform ?? '',
+                'count' => (int) ($item->count ?? 0),
+            ])->toArray(),
+            'popularPosts' => $popularPosts->map(fn($item) => [
+                'post_id' => $item->post_id ?? 0,
+                'title' => $item->post->title ?? 'Post deletado',
+                'slug' => $item->post->slug ?? null,
+                'count' => (int) ($item->count ?? 0),
+            ])->toArray(),
+        ];
+    }
+
+    private function getLinkCopyStats(Carbon $startDate, Carbon $endDate): array
+    {
+        $dailyCopies = LinkCopy::whereBetween('created_at', [$startDate, $endDate])
+            ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get();
+
+        $popularPosts = LinkCopy::whereBetween('created_at', [$startDate, $endDate])
+            ->selectRaw('post_id, COUNT(*) as count')
+            ->groupBy('post_id')
+            ->orderByDesc('count')
+            ->limit(10)
+            ->with('post:id,title,slug')
+            ->get();
+
+        return [
+            'daily' => $dailyCopies->map(fn($item) => [
+                'date' => $item->date ?? '',
+                'count' => (int) ($item->count ?? 0),
+            ])->toArray(),
+            'popularPosts' => $popularPosts->map(fn($item) => [
+                'post_id' => $item->post_id ?? 0,
+                'title' => $item->post->title ?? 'Post deletado',
+                'slug' => $item->post->slug ?? null,
+                'count' => (int) ($item->count ?? 0),
+            ])->toArray(),
         ];
     }
 }

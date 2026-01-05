@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Search, Eye, MousePointerClick, Users, TrendingUp, TrendingDown } from 'lucide-vue-next';
+import { Search, Eye, MousePointerClick, Users, TrendingUp, TrendingDown, Share2, Link as LinkIcon } from 'lucide-vue-next';
 
 interface Props {
     overview: {
@@ -9,10 +9,14 @@ interface Props {
         totalPageViews: number;
         totalClicks: number;
         uniqueVisitors: number;
+        totalShares?: number;
+        totalLinkCopies?: number;
         searchChange?: number;
         pageViewChange?: number;
         clickChange?: number;
         visitorChange?: number;
+        shareChange?: number;
+        linkCopyChange?: number;
         avgPageViewsPerVisitor?: number;
         avgClicksPerVisitor?: number;
     };
@@ -126,6 +130,54 @@ const formatChange = (change?: number) => {
                 </div>
                 <p class="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
                     Visitantes únicos no período
+                </p>
+            </CardContent>
+        </Card>
+
+        <Card v-if="overview.totalShares !== undefined">
+            <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle class="text-sm font-medium">Compartilhamentos</CardTitle>
+                <Share2 class="h-4 w-4 text-neutral-600 dark:text-neutral-400" />
+            </CardHeader>
+            <CardContent>
+                <div class="text-2xl font-bold">{{ overview.totalShares.toLocaleString() }}</div>
+                <div v-if="formatChange(overview.shareChange)" class="flex items-center gap-1 text-xs mt-1">
+                    <component 
+                        :is="formatChange(overview.shareChange)!.icon" 
+                        class="h-3 w-3"
+                        :class="formatChange(overview.shareChange)!.isPositive ? 'text-green-600' : 'text-red-600'"
+                    />
+                    <span :class="formatChange(overview.shareChange)!.isPositive ? 'text-green-600' : 'text-red-600'">
+                        {{ formatChange(overview.shareChange)!.value }}%
+                    </span>
+                    <span class="text-neutral-600 dark:text-neutral-400">vs período anterior</span>
+                </div>
+                <p class="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                    Posts compartilhados nas redes sociais
+                </p>
+            </CardContent>
+        </Card>
+
+        <Card v-if="overview.totalLinkCopies !== undefined">
+            <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle class="text-sm font-medium">Cópias de Link</CardTitle>
+                <LinkIcon class="h-4 w-4 text-neutral-600 dark:text-neutral-400" />
+            </CardHeader>
+            <CardContent>
+                <div class="text-2xl font-bold">{{ overview.totalLinkCopies.toLocaleString() }}</div>
+                <div v-if="formatChange(overview.linkCopyChange)" class="flex items-center gap-1 text-xs mt-1">
+                    <component 
+                        :is="formatChange(overview.linkCopyChange)!.icon" 
+                        class="h-3 w-3"
+                        :class="formatChange(overview.linkCopyChange)!.isPositive ? 'text-green-600' : 'text-red-600'"
+                    />
+                    <span :class="formatChange(overview.linkCopyChange)!.isPositive ? 'text-green-600' : 'text-red-600'">
+                        {{ formatChange(overview.linkCopyChange)!.value }}%
+                    </span>
+                    <span class="text-neutral-600 dark:text-neutral-400">vs período anterior</span>
+                </div>
+                <p class="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+                    Links copiados pelos usuários
                 </p>
             </CardContent>
         </Card>

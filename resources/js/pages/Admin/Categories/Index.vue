@@ -13,6 +13,7 @@ import { useForm } from '@inertiajs/vue3';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import CategoryTreeItem from '@/components/Admin/Categories/CategoryTreeItem.vue';
+import FilterCategories from '@/components/Admin/Filters/FilterCategories.vue';
 
 interface Category {
     id: number;
@@ -28,6 +29,10 @@ interface Category {
 interface Props {
     categories?: Category[];
     allCategories?: Category[];
+    filters?: {
+        search?: string;
+        parent_id?: string;
+    };
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -126,6 +131,13 @@ const handleDelete = (category: Category) => {
                     Nova Categoria
                 </Button>
             </div>
+
+            <!-- Filters -->
+            <FilterCategories
+                v-if="props.filters"
+                :filters="props.filters"
+                :categories="allCategories || []"
+            />
 
             <!-- Categories List -->
             <Card>

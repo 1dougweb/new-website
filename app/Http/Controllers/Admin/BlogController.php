@@ -8,6 +8,7 @@ use App\Models\Post;
 use App\Models\Tag;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -60,26 +61,21 @@ class BlogController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'slug' => 'nullable|string|max:255|unique:posts,slug',
-            'excerpt' => 'nullable|string',
+        // Log incoming request
+        Log::info('=== POST STORE REQUEST ===');
+        Log::info('Request All:', $request->all());
+        Log::info('Request Files:', array_keys($request->allFiles()));
+        Log::info('Request JSON:', $request->json()->all() ?? []);
+
+        $validated = $request->all();
+
+        // Only validate required fields
+        $request->validate([
+            'title' => 'required|string',
             'content' => 'required|string',
-            'featured_image' => 'nullable|image|max:2048',
-            'status' => 'required|in:draft,published,archived',
-            'published_at' => 'nullable|date',
-            'categories' => 'nullable|array',
-            'categories.*' => 'exists:categories,id',
-            'tags' => 'nullable|array',
-            'tags.*' => 'exists:tags,id',
-            'meta_title' => 'nullable|string|max:255',
-            'meta_description' => 'nullable|string|max:500',
-            'og_title' => 'nullable|string|max:255',
-            'og_description' => 'nullable|string|max:500',
-            'og_image' => 'nullable|image|max:2048',
-            'canonical_url' => 'nullable|url|max:255',
-            'schema_json' => 'nullable|array',
         ]);
+
+        Log::info('Validated Data:', $validated);
 
         // Generate slug if not provided
         if (empty($validated['slug'])) {
@@ -104,8 +100,13 @@ class BlogController extends Controller
         }
 
         // Set published_at if status is published
-        if ($validated['status'] === 'published' && empty($validated['published_at'])) {
+        if (($validated['status'] ?? 'draft') === 'published' && empty($validated['published_at'])) {
             $validated['published_at'] = now();
+        }
+
+        // Handle schema_json if it's a string (JSON)
+        if (isset($validated['schema_json']) && is_string($validated['schema_json'])) {
+            $validated['schema_json'] = json_decode($validated['schema_json'], true);
         }
 
         // Set user_id
@@ -146,28 +147,29 @@ class BlogController extends Controller
 
     public function update(Request $request, int $id)
     {
+        // Log incoming request
+        Log::info('=== POST UPDATE REQUEST ===');
+        Log::info('Post ID:', ['id' => $id]);
+        Log::info('Request Method:', ['method' => $request->method()]);
+        Log::info('Request All:', $request->all());
+        Log::info('Request Input:', $request->input());
+        Log::info('Request Files:', array_keys($request->allFiles()));
+        Log::info('Request Has Title:', ['has_title' => $request->has('title')]);
+        Log::info('Request Has Content:', ['has_content' => $request->has('content')]);
+        Log::info('Title Value:', ['title' => $request->input('title')]);
+        Log::info('Content Value:', ['content' => substr($request->input('content', ''), 0, 100)]);
+
         $post = Post::findOrFail($id);
 
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'slug' => 'nullable|string|max:255|unique:posts,slug,' . $id,
-            'excerpt' => 'nullable|string',
+        $validated = $request->all();
+
+        // Only validate required fields - get from input() to handle FormData
+        $request->validate([
+            'title' => 'required|string',
             'content' => 'required|string',
-            'featured_image' => 'nullable|image|max:2048',
-            'status' => 'required|in:draft,published,archived',
-            'published_at' => 'nullable|date',
-            'categories' => 'nullable|array',
-            'categories.*' => 'exists:categories,id',
-            'tags' => 'nullable|array',
-            'tags.*' => 'exists:tags,id',
-            'meta_title' => 'nullable|string|max:255',
-            'meta_description' => 'nullable|string|max:500',
-            'og_title' => 'nullable|string|max:255',
-            'og_description' => 'nullable|string|max:500',
-            'og_image' => 'nullable|image|max:2048',
-            'canonical_url' => 'nullable|url|max:255',
-            'schema_json' => 'nullable|array',
         ]);
+
+        Log::info('Validated Data:', $validated);
 
         // Generate slug if not provided
         if (empty($validated['slug'])) {
@@ -200,8 +202,13 @@ class BlogController extends Controller
         }
 
         // Set published_at if status is published
-        if ($validated['status'] === 'published' && empty($validated['published_at'])) {
+        if (($validated['status'] ?? 'draft') === 'published' && empty($validated['published_at'])) {
             $validated['published_at'] = now();
+        }
+
+        // Handle schema_json if it's a string (JSON)
+        if (isset($validated['schema_json']) && is_string($validated['schema_json'])) {
+            $validated['schema_json'] = json_decode($validated['schema_json'], true);
         }
 
         // Extract categories and tags

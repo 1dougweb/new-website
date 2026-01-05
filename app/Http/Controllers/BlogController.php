@@ -67,8 +67,17 @@ class BlogController extends Controller
     {
         $post = Post::published()
             ->with(['user', 'categories', 'tags'])
+            ->withCount(['comments' => function ($query) {
+                $query->where('status', 'approved');
+            }, 'shares', 'linkCopies'])
             ->where('slug', $slug)
             ->firstOrFail();
+
+        // Load approved comments with their replies
+        $comments = $post->approvedComments()
+            ->with(['user', 'approvedReplies.user'])
+            ->withCount('replies')
+            ->get();
 
         // Get related posts (same categories)
         $relatedPosts = Post::published()
@@ -89,6 +98,7 @@ class BlogController extends Controller
 
         return Inertia::render('Blog/Show', [
             'post' => $post,
+            'comments' => $comments,
             'relatedPosts' => $relatedPosts,
             'nextPost' => $nextPost,
             'previousPost' => $previousPost,

@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
-import { Plus, Edit, Trash2, Tag as TagIcon, Search } from 'lucide-vue-next';
+import { Plus, Edit, Trash2, Tag as TagIcon } from 'lucide-vue-next';
 import { ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import DataTable from '@/components/Admin/DataTable.vue';
+import FilterTags from '@/components/Admin/Filters/FilterTags.vue';
+import type { TableColumn, TableAction } from '@/types/table';
+import { useToast } from '@/composables/useToast';
+import { h } from 'vue';
 
 interface Tag {
     id: number;
@@ -29,6 +33,9 @@ interface Props {
             total?: number;
             from?: number;
             to?: number;
+            current_page?: number;
+            last_page?: number;
+            per_page?: number;
         };
     };
     filters?: {
@@ -44,10 +51,15 @@ const props = withDefaults(defineProps<Props>(), {
             total: 0,
             from: 0,
             to: 0,
+            current_page: 1,
+            last_page: 1,
+            per_page: 20,
         },
     }),
     filters: () => ({}),
 });
+
+const { success, error } = useToast();
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -62,7 +74,6 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 const showCreateModal = ref(false);
 const editingTag = ref<Tag | null>(null);
-const search = ref(props.filters?.search || '');
 
 const form = useForm({
     name: '',
@@ -98,12 +109,20 @@ const submit = () => {
         form.put(`/admin/tags/${editingTag.value.id}`, {
             onSuccess: () => {
                 closeModal();
+                success('Tag atualizada com sucesso');
+            },
+            onError: () => {
+                error('Erro ao atualizar tag');
             },
         });
     } else {
         form.post('/admin/tags', {
             onSuccess: () => {
                 closeModal();
+                success('Tag criada com sucesso');
+            },
+            onError: () => {
+                error('Erro ao criar tag');
             },
         });
     }
@@ -113,18 +132,57 @@ const handleDelete = (tag: Tag) => {
     if (confirm(`Tem certeza que deseja deletar a tag "${tag.name}"?`)) {
         router.delete(`/admin/tags/${tag.id}`, {
             preserveScroll: true,
+            onSuccess: () => {
+                success('Tag excluída com sucesso');
+            },
+            onError: () => {
+                error('Erro ao excluir tag');
+            },
         });
     }
 };
 
-const handleSearch = () => {
-    router.get('/admin/tags', {
-        search: search.value || undefined,
-    }, {
-        preserveState: true,
-        preserveScroll: true,
-    });
-};
+const columns: TableColumn[] = [
+    {
+        key: 'name',
+        label: 'Nome',
+        sortable: true,
+        render: (value, row: Tag) => {
+            return h('div', { class: 'flex items-center gap-3' }, [
+                h(TagIcon, { class: 'size-5 text-muted-foreground' }),
+                h('div', [
+                    h('div', { class: 'font-medium' }, row.name),
+                    row.description
+                        ? h('div', { class: 'text-sm text-muted-foreground' }, row.description)
+                        : null,
+                ]),
+            ]);
+        },
+    },
+    {
+        key: 'posts_count',
+        label: 'Posts',
+        sortable: true,
+        render: (value) => {
+            return h(Badge, { variant: 'outline', class: 'text-xs' }, () => `${value || 0} post(s)`);
+        },
+    },
+];
+
+const actions: TableAction[] = [
+    {
+        label: 'Editar',
+        icon: Edit,
+        variant: 'ghost',
+        onClick: (row: Tag) => openEditModal(row),
+    },
+    {
+        label: 'Excluir',
+        icon: Trash2,
+        variant: 'destructive',
+        onClick: (row: Tag) => handleDelete(row),
+    },
+];
 </script>
 
 <template>
@@ -146,91 +204,17 @@ const handleSearch = () => {
                 </Button>
             </div>
 
-            <!-- Search -->
-            <Card>
-                <CardHeader>
-                    <CardTitle>Buscar</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div class="flex gap-4">
-                        <div class="relative flex-1">
-                            <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-                            <Input
-                                v-model="search"
-                                placeholder="Buscar tags..."
-                                class="pl-10"
-                                @keyup.enter="handleSearch"
-                            />
-                        </div>
-                        <Button @click="handleSearch">Buscar</Button>
-                    </div>
-                </CardContent>
-            </Card>
+            <!-- Filters -->
+            <FilterTags :filters="filters || {}" />
 
-            <!-- Tags List -->
-            <Card>
-                <CardHeader>
-                    <CardTitle>Tags</CardTitle>
-                    <CardDescription>
-                        {{ tags?.meta?.total || 0 }} tag(s) cadastrada(s)
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div class="space-y-2">
-                        <template v-if="tags?.data && tags.data.length > 0">
-                            <div
-                                v-for="tag in tags.data"
-                                :key="tag.id"
-                                class="flex items-center justify-between rounded-md p-3 hover:bg-neutral-50 dark:hover:bg-neutral-900"
-                            >
-                                <div class="flex items-center gap-3">
-                                    <TagIcon class="h-5 w-5 text-neutral-500" />
-                                    <div>
-                                        <div class="font-medium">{{ tag.name }}</div>
-                                        <div v-if="tag.description" class="text-sm text-neutral-500">
-                                            {{ tag.description }}
-                                        </div>
-                                    </div>
-                                    <Badge variant="outline" class="text-xs">
-                                        {{ tag.posts_count || 0 }} post(s)
-                                    </Badge>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <Button variant="ghost" size="sm" @click="openEditModal(tag)">
-                                        <Edit class="h-4 w-4" />
-                                    </Button>
-                                    <Button variant="ghost" size="sm" @click="handleDelete(tag)">
-                                        <Trash2 class="h-4 w-4 text-destructive" />
-                                    </Button>
-                                </div>
-                            </div>
-                        </template>
-                        <p v-else class="text-sm text-neutral-500 p-4 text-center">
-                            Nenhuma tag encontrada. Crie uma nova tag para começar.
-                        </p>
-                    </div>
-
-                    <!-- Pagination -->
-                    <div v-if="tags?.links && tags.links.length > 3" class="border-t mt-4 pt-4">
-                        <div class="flex items-center justify-between">
-                            <div class="text-sm text-neutral-500">
-                                Mostrando {{ tags.meta?.from || 0 }} a {{ tags.meta?.to || 0 }} de {{ tags.meta?.total || 0 }} tags
-                            </div>
-                            <div class="flex gap-2">
-                                <Button
-                                    v-for="link in tags.links"
-                                    :key="link.label"
-                                    variant="outline"
-                                    size="sm"
-                                    :disabled="!link.url"
-                                    @click="link.url && router.visit(link.url)"
-                                    v-html="link.label"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
+            <!-- Tags Table -->
+            <DataTable
+                :data="tags.data"
+                :columns="columns"
+                :actions="actions"
+                :pagination="tags.meta"
+                :links="tags.links"
+            />
 
             <!-- Create/Edit Modal -->
             <Dialog :open="showCreateModal" @update:open="(val) => !val && closeModal()">
@@ -301,4 +285,3 @@ const handleSearch = () => {
         </div>
     </AppLayout>
 </template>
-

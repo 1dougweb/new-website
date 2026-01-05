@@ -15,7 +15,8 @@ import {
     ChevronRight, 
     FileText, 
     FolderTree, 
-    Tag 
+    Tag,
+    MessageCircle
 } from 'lucide-vue-next';
 import { ref, computed } from 'vue';
 
@@ -36,6 +37,11 @@ const blogItems = [
         title: 'Tags',
         href: '/admin/tags',
         icon: Tag,
+    },
+    {
+        title: 'Comentários',
+        href: '/admin/comments',
+        icon: MessageCircle,
     },
 ];
 

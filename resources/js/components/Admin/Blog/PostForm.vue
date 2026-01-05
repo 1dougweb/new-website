@@ -57,15 +57,30 @@ const props = withDefaults(defineProps<Props>(), {
     isEdit: false,
 });
 
+// Helper function to format date for datetime-local input
+const formatDateForInput = (dateString: string | null | undefined): string => {
+    if (!dateString) return '';
+    try {
+        const date = new Date(dateString);
+        // Format as YYYY-MM-DDTHH:mm (datetime-local format)
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        return `${year}-${month}-${day}T${hours}:${minutes}`;
+    } catch (e) {
+        return '';
+    }
+};
+
 const form = useForm({
     title: props.post?.title || '',
     slug: props.post?.slug || '',
     excerpt: props.post?.excerpt || '',
     content: props.post?.content || '',
     featured_image: null as File | null,
-    published_at: props.post?.published_at
-        ? new Date(props.post.published_at).toISOString().slice(0, 16)
-        : '',
+    published_at: formatDateForInput(props.post?.published_at),
     status: props.post?.status || 'draft',
     categories: props.post?.categories?.map((c) => c.id) || [],
     tags: props.post?.tags?.map((t) => t.id) || [],
@@ -76,12 +91,13 @@ const form = useForm({
     og_description: props.post?.og_description || '',
     og_image: null as File | null,
     canonical_url: props.post?.canonical_url || '',
+    schema_json: null as any,
     // Schema.org
     schema_type: (props.post?.schema_json as any)?.['@type'] || 'Article',
     schema_author_name: (props.post?.schema_json as any)?.author?.name || '',
     schema_author_url: (props.post?.schema_json as any)?.author?.url || '',
-    schema_date_published: (props.post?.schema_json as any)?.datePublished || '',
-    schema_date_modified: (props.post?.schema_json as any)?.dateModified || '',
+    schema_date_published: formatDateForInput((props.post?.schema_json as any)?.datePublished),
+    schema_date_modified: formatDateForInput((props.post?.schema_json as any)?.dateModified),
     schema_keywords: Array.isArray((props.post?.schema_json as any)?.keywords)
         ? (props.post?.schema_json as any).keywords.join(', ')
         : '',
@@ -164,21 +180,60 @@ const submit = () => {
         schemaJson.keywords = (form.schema_keywords as string).split(',').map((k: string) => k.trim()).filter(Boolean);
     }
 
-    // Add schema_json using transform
-    form.transform((data) => {
-        return {
-            ...data,
-            schema_json: schemaJson,
-        };
-    });
+    // Update schema_json in form to ensure it's included when submitting
+    (form as any).schema_json = schemaJson;
+
+    // Log payload before submit
+    console.log('=== POST FORM SUBMIT ===');
+    console.log('Is Edit:', props.isEdit);
+    console.log('Post ID:', props.post?.id);
+    console.log('Form Data:', JSON.parse(JSON.stringify(form.data())));
+    console.log('Schema JSON:', schemaJson);
+    console.log('Form Data Keys:', Object.keys(form.data()));
+    console.log('Has Files:', !!(form.featured_image || form.og_image));
 
     if (props.isEdit) {
-        form.put(`/admin/blog/${props.post?.id}`, {
-            preserveScroll: true,
-        });
+        const url = `/admin/blog/${props.post?.id}`;
+        console.log('PUT URL:', url);
+
+        // When there are files, use POST with _method PUT (Laravel method spoofing)
+        // This ensures all fields are properly included in FormData
+        if (form.featured_image || form.og_image) {
+            console.log('Using POST with _method PUT because files are present');
+            (form as any)._method = 'PUT';
+            form.post(url, {
+                preserveScroll: true,
+                onError: (errors) => {
+                    console.error('=== PUT ERROR ===', errors);
+                    console.error('Form Data on Error:', form.data());
+                },
+                onSuccess: () => {
+                    console.log('=== PUT SUCCESS ===');
+                },
+            });
+        } else {
+            form.put(url, {
+                preserveScroll: true,
+                onError: (errors) => {
+                    console.error('=== PUT ERROR ===', errors);
+                    console.error('Form Data on Error:', form.data());
+                },
+                onSuccess: () => {
+                    console.log('=== PUT SUCCESS ===');
+                },
+            });
+        }
     } else {
+        console.log('POST URL:', '/admin/blog');
         form.post('/admin/blog', {
             preserveScroll: true,
+            onError: (errors) => {
+                console.error('=== POST ERROR ===', errors);
+                console.error('Form Data on Error:', form.data());
+            },
+            onSuccess: () => {
+                console.log('=== POST SUCCESS ===');
+            },
         });
     }
 };

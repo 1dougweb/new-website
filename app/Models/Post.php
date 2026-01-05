@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -88,6 +89,62 @@ class Post extends Model
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class);
+    }
+
+    /**
+     * Get the comments for this post.
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    /**
+     * Get approved comments for this post.
+     */
+    public function approvedComments(): HasMany
+    {
+        return $this->comments()->approved()->topLevel()->orderBy('created_at', 'desc');
+    }
+
+    /**
+     * Get the shares for this post.
+     */
+    public function shares(): HasMany
+    {
+        return $this->hasMany(PostShare::class);
+    }
+
+    /**
+     * Get the link copies for this post.
+     */
+    public function linkCopies(): HasMany
+    {
+        return $this->hasMany(LinkCopy::class);
+    }
+
+    /**
+     * Get total approved comments count (including replies).
+     */
+    public function getApprovedCommentsCountAttribute(): int
+    {
+        return $this->comments()->approved()->count();
+    }
+
+    /**
+     * Get total shares count.
+     */
+    public function getSharesCountAttribute(): int
+    {
+        return $this->shares()->count();
+    }
+
+    /**
+     * Get total link copies count.
+     */
+    public function getLinkCopiesCountAttribute(): int
+    {
+        return $this->linkCopies()->count();
     }
 
     /**

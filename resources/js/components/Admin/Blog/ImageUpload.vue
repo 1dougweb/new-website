@@ -24,18 +24,33 @@ const emit = defineEmits<{
 }>();
 
 const fileInput = ref<HTMLInputElement | null>(null);
-const previewUrl = ref<string | null>(props.preview || null);
+const previewUrl = ref<string | null>(null);
 const isUploading = ref(false);
 const error = ref<string | null>(null);
 
-const hasImage = computed(() => props.modelValue !== null || (props.preview !== null && props.preview !== ''));
+const hasImage = computed(() => {
+    const hasPreview = props.preview !== null && props.preview !== undefined && String(props.preview).trim() !== '';
+    const hasModelValue = props.modelValue !== null;
+    const hasPreviewUrl = previewUrl.value !== null;
+    return hasModelValue || hasPreview || hasPreviewUrl;
+});
 
 const imageSrc = computed(() => {
+    // Prioridade 1: Se há um novo arquivo selecionado (previewUrl)
     if (previewUrl.value) {
         return previewUrl.value;
     }
-    if (props.preview) {
-        return `/storage/${props.preview}`;
+    // Prioridade 2: Se há um preview (imagem existente do banco)
+    if (props.preview && props.preview !== null && props.preview !== undefined) {
+        const preview = String(props.preview).trim();
+        if (preview !== '') {
+            // Se o preview já começa com http ou /, usar diretamente
+            if (preview.startsWith('http') || preview.startsWith('/')) {
+                return preview;
+            }
+            // Caso contrário, adicionar /storage/
+            return `/storage/${preview}`;
+        }
     }
     return null;
 });
@@ -81,9 +96,10 @@ const removeImage = () => {
     }
 };
 
-// Watch for preview prop changes
-watch(() => props.preview, (newPreview) => {
-    if (!newPreview && !props.modelValue) {
+// Watch for preview prop changes - reset previewUrl quando preview muda
+watch(() => props.preview, () => {
+    // Se não há novo arquivo selecionado, resetar previewUrl para usar o preview prop
+    if (!props.modelValue) {
         previewUrl.value = null;
     }
 });
@@ -110,7 +126,7 @@ const triggerFileInput = () => {
                 type="button"
                 variant="outline"
                 size="sm"
-                @click="triggerFileInput"
+                @click.stop.prevent="triggerFileInput"
             >
                 <Upload class="mr-2 h-4 w-4 cursor-pointer" />
                 Selecionar Arquivo
@@ -129,8 +145,9 @@ const triggerFileInput = () => {
                 <img
                     v-if="imageSrc"
                     :src="imageSrc"
-                    alt="Preview"
+                    :alt="label"
                     class="h-48 w-full object-cover"
+                    @error="error = 'Erro ao carregar imagem'"
                 />
                 <div class="absolute inset-0 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
                     <div class="flex h-full items-center justify-center gap-2">
@@ -139,7 +156,7 @@ const triggerFileInput = () => {
                             variant="outline"
                             size="sm"
                             class="bg-white/90 hover:bg-white"
-                            @click="triggerFileInput"
+                            @click.stop.prevent="triggerFileInput"
                         >
                             <Upload class="mr-2 h-4 w-4" />
                             Trocar
@@ -148,7 +165,7 @@ const triggerFileInput = () => {
                             type="button"
                             variant="destructive"
                             size="sm"
-                            @click="removeImage"
+                            @click.stop.prevent="removeImage"
                         >
                             <X class="mr-2 h-4 w-4" />
                             Remover
